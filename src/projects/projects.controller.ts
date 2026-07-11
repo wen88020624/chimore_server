@@ -66,7 +66,7 @@ export class ProjectsController {
   }
 
   @ApiOperation({ summary: '取得單一專案' })
-  @ApiParam({ name: 'id', description: '專案 ID' })
+  @ApiParam({ name: 'id', description: '專案 UUID' })
   @ApiResponse({ status: 200, description: '成功取得專案' })
   @ApiResponse({ status: 404, description: '專案不存在' })
   @Get(':id')
@@ -75,7 +75,7 @@ export class ProjectsController {
   }
 
   @ApiOperation({ summary: '更新專案' })
-  @ApiParam({ name: 'id', description: '專案 ID' })
+  @ApiParam({ name: 'id', description: '專案 UUID' })
   @ApiResponse({ status: 200, description: '專案更新成功' })
   @ApiResponse({ status: 404, description: '專案不存在' })
   @Put(':id')
@@ -84,7 +84,7 @@ export class ProjectsController {
   }
 
   @ApiOperation({ summary: '刪除專案' })
-  @ApiParam({ name: 'id', description: '專案 ID' })
+  @ApiParam({ name: 'id', description: '專案 UUID' })
   @ApiResponse({ status: 200, description: '專案刪除成功' })
   @ApiResponse({ status: 404, description: '專案不存在' })
   @Delete(':id')

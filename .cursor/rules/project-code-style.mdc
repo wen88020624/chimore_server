@@ -91,10 +91,9 @@ const project = await this.prisma.project.findUnique({
 // ✅ GOOD：建立時用 Prisma 關聯語法
 await this.prisma.project.create({
   data: {
-    id: 'wugu',
     title: '專案標題',
     category: {
-      connect: { id: 'cat-new-taipei-urban' },
+      connect: { id: categoryId },
     },
   },
   include: { category: true },

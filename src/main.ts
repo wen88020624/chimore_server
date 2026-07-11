@@ -6,6 +6,8 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
+  app.setGlobalPrefix('api');
+
   // 啟用 CORS
   app.enableCors();
 
@@ -27,12 +29,12 @@ async function bootstrap() {
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api', app, document);
+  SwaggerModule.setup('docs', app, document);
 
   const port = process.env.PORT || 3000;
   await app.listen(port);
 
   console.log(`🚀 應用程式運行在: http://localhost:${port}`);
-  console.log(`📚 API 文件位於: http://localhost:${port}/api`);
+  console.log(`📚 API 文件位於: http://localhost:${port}/docs`);
 }
 bootstrap();

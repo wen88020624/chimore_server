@@ -6,7 +6,6 @@
 
 generator client {
   provider = "prisma-client-js"
-  output   = "../generated/prisma"
 }
 
 datasource db {
@@ -41,7 +40,7 @@ model Post {
 
 // 案例實績分類（對應前端 categories）
 model ProjectCategory {
-  id        String    @id // 例：cat-new-taipei-urban
+  id        String    @id @default(uuid())
   title     String    // 例：新北市都市更新
   sortOrder Int       @default(0)
   projects  Project[]
@@ -54,7 +53,7 @@ model ProjectCategory {
 
 // 案例實績專案（對應前端 projects）
 model Project {
-  id           String          @id // 例：wugu、project-1739...
+  id           String          @id @default(uuid())
   categoryId   String
   category     ProjectCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   title        String          // 專案標題

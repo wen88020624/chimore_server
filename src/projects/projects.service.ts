@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '../../generated/prisma';
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
@@ -14,7 +14,7 @@ export class ProjectsService {
 
   private readonly projectInclude = {
     category: true,
-  } satisfies Prisma.ProjectInclude;
+  } as const;
 
   async create(createProjectDto: CreateProjectDto) {
     const { categoryId, ...projectData } = createProjectDto;
@@ -98,7 +98,7 @@ export class ProjectsService {
   }
 
   private handleKnownRequestError(error: unknown): never {
-    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (error instanceof PrismaClientKnownRequestError) {
       if (error.code === 'P2003') {
         throw new BadRequestException('指定的分類不存在');
       }

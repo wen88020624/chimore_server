@@ -9,15 +9,8 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateProjectDto {
   @ApiProperty({
-    description: '專案 ID（唯一識別碼）',
-    example: 'wugu',
-  })
-  @IsString()
-  id: string;
-
-  @ApiProperty({
-    description: '分類 ID',
-    example: 'cat-new-taipei-urban',
+    description: '分類 ID（UUID）',
+    example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
   })
   @IsString()
   categoryId: string;

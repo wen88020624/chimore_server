@@ -26,13 +26,16 @@ npx prisma migrate dev --name init
 echo "🎯 生成 Prisma Client..."
 npx prisma generate
 
+echo "🌱 匯入案例實績種子資料..."
+npm run db:seed
+
 echo "✅ 開發環境設定完成！"
 echo ""
 echo "🌐 現在可以啟動應用程式："
 echo "   npm run start:dev"
 echo ""
 echo "📚 API 文件將在以下位置提供："
-echo "   http://localhost:3000/api"
+echo "   http://localhost:3000/docs"
 echo ""
 echo "🗄️  資料庫管理介面："
 echo "   npx prisma studio" 
