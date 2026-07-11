@@ -1,0 +1,77 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 示例模型
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  name      String?
+  posts     Post[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Post {
+  id        Int      @id @default(autoincrement())
+  title     String
+  content   String?
+  published Boolean  @default(false)
+  authorId  Int
+  author    User     @relation(fields: [authorId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("posts")
+}
+
+// 案例實績分類（對應前端 categories）
+model ProjectCategory {
+  id        String    @id // 例：cat-new-taipei-urban
+  title     String    // 例：新北市都市更新
+  sortOrder Int       @default(0)
+  projects  Project[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([sortOrder])
+  @@map("project_categories")
+}
+
+// 案例實績專案（對應前端 projects）
+model Project {
+  id           String          @id // 例：wugu、project-1739...
+  categoryId   String
+  category     ProjectCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  title        String          // 專案標題
+  description  String          @default("") // 專案說明
+  imageUrl     String          @default("") // 圖片路徑或 base64 data URL
+  client       String          @default("") // 實施者
+  siteLocation String          @default("") // 基地位置
+  siteArea     String          @default("") // 基地面積
+  features     String          @default("") // 專案特色
+  status       String          @default("") // 狀態（自由文字，如：審議通過、執行中）
+  isFeatured   Boolean         @default(false) // 是否為精選案例（首頁展示）
+  sortOrder    Int             @default(0) // 同分類內排序
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@index([categoryId])
+  @@index([isFeatured, sortOrder])
+  @@index([sortOrder])
+  @@map("projects")
+}
