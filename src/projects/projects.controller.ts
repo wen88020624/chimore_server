@@ -3,10 +3,11 @@ import {
   Get,
   Post,
   Body,
-  Patch,
+  Put,
   Param,
   Delete,
   Query,
+  ParseBoolPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -34,28 +35,38 @@ export class ProjectsController {
 
   @ApiOperation({ summary: '取得所有專案' })
   @ApiQuery({
+    name: 'categoryId',
+    required: false,
+    description: '根據分類 ID 篩選',
+  })
+  @ApiQuery({
     name: 'status',
     required: false,
-    description: '根據狀態篩選 (inProgress | complete)',
+    description: '根據狀態篩選',
   })
-  @ApiQuery({ name: 'category', required: false, description: '根據分類篩選' })
+  @ApiQuery({
+    name: 'isFeatured',
+    required: false,
+    description: '是否為精選案例',
+    type: Boolean,
+  })
   @ApiResponse({ status: 200, description: '成功取得專案列表' })
   @Get()
   findAll(
+    @Query('categoryId') categoryId?: string,
     @Query('status') status?: string,
-    @Query('category') category?: string,
+    @Query('isFeatured', new ParseBoolPipe({ optional: true }))
+    isFeatured?: boolean,
   ) {
-    if (status) {
-      return this.projectsService.findByStatus(status);
-    }
-    if (category) {
-      return this.projectsService.findByCategory(category);
-    }
-    return this.projectsService.findAll();
+    return this.projectsService.findAll({
+      categoryId,
+      status,
+      isFeatured,
+    });
   }
 
   @ApiOperation({ summary: '取得單一專案' })
-  @ApiParam({ name: 'id', description: '專案 UUID' })
+  @ApiParam({ name: 'id', description: '專案 ID' })
   @ApiResponse({ status: 200, description: '成功取得專案' })
   @ApiResponse({ status: 404, description: '專案不存在' })
   @Get(':id')
@@ -64,27 +75,20 @@ export class ProjectsController {
   }
 
   @ApiOperation({ summary: '更新專案' })
-  @ApiParam({ name: 'id', description: '專案 UUID' })
+  @ApiParam({ name: 'id', description: '專案 ID' })
   @ApiResponse({ status: 200, description: '專案更新成功' })
   @ApiResponse({ status: 404, description: '專案不存在' })
-  @Patch(':id')
+  @Put(':id')
   update(@Param('id') id: string, @Body() updateProjectDto: UpdateProjectDto) {
     return this.projectsService.update(id, updateProjectDto);
   }
 
   @ApiOperation({ summary: '刪除專案' })
-  @ApiParam({ name: 'id', description: '專案 UUID' })
+  @ApiParam({ name: 'id', description: '專案 ID' })
   @ApiResponse({ status: 200, description: '專案刪除成功' })
   @ApiResponse({ status: 404, description: '專案不存在' })
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.projectsService.remove(id);
-  }
-
-  @ApiOperation({ summary: '創建都市更新案例範例資料' })
-  @ApiResponse({ status: 201, description: '範例資料創建成功' })
-  @Post('sample/urban-renewal')
-  createSampleUrbanRenewalProjects() {
-    return this.projectsService.createSampleUrbanRenewalProjects();
   }
 }

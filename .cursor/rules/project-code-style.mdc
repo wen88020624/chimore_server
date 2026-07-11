@@ -1,0 +1,153 @@
+---
+description: chimore_server 專案程式碼風格與開發慣例（繁體中文）
+alwaysApply: true
+---
+
+# chimore_server 程式碼風格指南
+
+本規則適用於 Chimore 後端（NestJS + Prisma + PostgreSQL）。開發時請優先遵循既有模組的寫法，保持最小必要變更。
+
+## 技術棧與工具
+
+- **框架**：NestJS 11、TypeScript 5.x
+- **ORM**：Prisma 6.x（`prisma/schema.prisma`，client 輸出至 `generated/prisma`）
+- **格式化 / Lint**：Prettier（`pnpm format`）、ESLint（`pnpm lint`）
+- **測試**：Jest（`*.spec.ts` 與原始檔同目錄）
+
+## 程式碼格式
+
+- 縮排 2 空格、單引號、`trailingComma: 'all'`、行尾分號
+- 建構子注入使用 `private readonly`
+- 相對路徑匯入同層模組（如 `../prisma/prisma.service`），與既有檔案一致
+
+## 專案結構
+
+```
+src/
+├── app.module.ts
+├── main.ts
+├── prisma/           # PrismaService
+├── auth/             # 認證模組
+├── users/            # 用戶模組
+└── <feature>/        # 功能模組（controller、service、module、dto/）
+```
+
+新增功能模組時，依既有慣例建立：
+
+```
+src/<feature>/
+├── <feature>.module.ts
+├── <feature>.controller.ts
+├── <feature>.service.ts
+└── dto/
+    ├── create-<feature>.dto.ts
+    └── update-<feature>.dto.ts
+```
+
+並在 `app.module.ts` 註冊模組。
+
+## Controller 慣例
+
+- 使用 `@ApiTags` 分組、`@Controller('<path>')` 定義路由
+- Controller 只負責路由與 Swagger 文件，業務邏輯放在 Service
+- 每個 endpoint 應有 `@ApiOperation`、`@ApiResponse`（含成功與常見錯誤）
+- 路徑參數依型別使用 Nest 內建 pipe（如 `ParseIntPipe`）
+
+## DTO 慣例
+
+- DTO 使用 `class-validator` 驗證 + `@nestjs/swagger` 的 `@ApiProperty` / `@ApiPropertyOptional`
+- 更新 DTO 可用 `PartialType(CreateXxxDto)` 繼承建立欄位
+
+## Service 慣例
+
+- 注入 `PrismaService` 存取資料庫
+- 資源不存在拋 `NotFoundException`，參數錯誤拋 `BadRequestException`
+- Prisma 已知錯誤可在 private `handleKnownRequestError` 中轉換（如 P2025 → 404、P2003 → 400）
+- 多步驟寫入使用 `prisma.$transaction`
+- 可重用的查詢或轉換邏輯放在 Service 的 `private` 方法
+
+## Prisma 資料關聯（重要）
+
+**一律優先使用 Prisma 的關聯查詢能力，不要把多張表分開撈出來再用 `map` / `Set` 手動關聯。**
+
+### 應該這樣做
+
+- 使用 `include` 或巢狀 `select` 一次取得關聯資料
+- 使用 `_count` 取得關聯筆數
+- 建立 / 更新時用 `connect` / `create` 等關聯語法
+- 在 transaction 內用 `tx` 操作關聯資料
+
+```typescript
+// ✅ GOOD：單次查詢帶出關聯 category
+const project = await this.prisma.project.findUnique({
+  where: { id },
+  include: {
+    category: true,
+  },
+});
+```
+
+```typescript
+// ✅ GOOD：建立時用 Prisma 關聯語法
+await this.prisma.project.create({
+  data: {
+    id: 'wugu',
+    title: '專案標題',
+    category: {
+      connect: { id: 'cat-new-taipei-urban' },
+    },
+  },
+  include: { category: true },
+});
+```
+
+### 不應該這樣做
+
+```typescript
+// ❌ BAD：分開查詢再用 map 手動關聯
+const projects = await this.prisma.project.findMany();
+const categories = await this.prisma.projectCategory.findMany();
+const categoriesById = new Map(categories.map((c) => [c.id, c]));
+return projects.map((p) => ({
+  ...p,
+  category: categoriesById.get(p.categoryId),
+}));
+```
+
+```typescript
+// ❌ BAD：N+1 查詢
+const projects = await this.prisma.project.findMany();
+return Promise.all(
+  projects.map(async (project) => ({
+    ...project,
+    category: await this.prisma.projectCategory.findUnique({
+      where: { id: project.categoryId },
+    }),
+  })),
+);
+```
+
+### 允許使用 `map` 的情況
+
+- 僅做**回應格式轉換**（欄位重新命名、計算衍生欄位），資料關聯已由 Prisma 查詢完成
+- 處理**非資料庫關聯**的資料（例如外部 API 回傳）
+
+## Prisma Schema 慣例
+
+- Schema 位於 `prisma/schema.prisma`
+- 資料表名稱用 `@@map("snake_case_table")`
+- 修改 schema 後執行 `pnpm db:migrate` 或 `npx prisma migrate dev --name <描述>`
+
+## 測試
+
+- 單元測試檔名 `<name>.spec.ts`，與被測檔案同目錄
+- 使用 `@nestjs/testing` 的 `Test.createTestingModule`
+- 僅在能驗證真實行為時才新增測試
+
+## 開發原則
+
+1. **最小變更**：只改與任務相關的程式碼，不順手重構無關部分
+2. **沿用慣例**：新程式碼應讀起來像同一作者寫的
+3. **註解精簡**：只解釋非顯而易見的業務邏輯
+4. **不主動 commit**：除非使用者明確要求
+5. **回應語言**：與使用者溝通使用繁體中文
